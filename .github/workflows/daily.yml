@@ -1,0 +1,43 @@
+name: GKDS daily desk
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '35 0 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: daily-desk
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - name: Make encrypted snapshot
+        env:
+          DESK_PASSWORD: ${{ secrets.DESK_PASSWORD }}
+        run: python -X utf8 daily.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./private-build/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
