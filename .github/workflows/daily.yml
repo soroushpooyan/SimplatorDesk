@@ -28,6 +28,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ./private-build/site
+      - name: Optional Telegram digest
+        if: github.event_name == 'schedule' && github.run_attempt == 1
+        continue-on-error: true
+        working-directory: private-build
+        env:
+          DESK_PASSWORD: ${{ secrets.DESK_PASSWORD }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DESK_ALERTS: ${{ secrets.DESK_ALERTS }}
+        run: node bot.cjs
   deploy:
     needs: build
     runs-on: ubuntu-latest
